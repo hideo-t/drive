@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>レトロレーサー - Retro Racer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background: linear-gradient(to bottom, #1a0033 0%, #000000 50%, #1a0000 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            text-align: center;
+            z-index: 1;
+        }
+
+        h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ffff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: rainbow 3s linear infinite;
+            filter: drop-shadow(0 0 10px rgba(255, 0, 255, 0.8));
+            letter-spacing: 0.1em;
+        }
+
+        @keyframes rainbow {
+            0% { filter: drop-shadow(0 0 10px rgba(255, 0, 255, 0.8)) hue-rotate(0deg); }
+            100% { filter: drop-shadow(0 0 10px rgba(255, 0, 255, 0.8)) hue-rotate(360deg); }
+        }
+
+        .game-container {
+            position: relative;
+            margin: 1rem auto;
+            border: 4px solid #ff00ff;
+            border-radius: 10px;
+            box-shadow: 
+                0 0 20px rgba(255, 0, 255, 0.5),
+                0 0 40px rgba(0, 255, 255, 0.3),
+                inset 0 0 20px rgba(255, 0, 255, 0.2);
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+            background: #000;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.2rem;
+            pointer-events: none;
+        }
+
+        .hud-item {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border: 2px solid #00ffff;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .hud-label {
+            font-size: 0.7rem;
+            color: #00ffff;
+            margin-bottom: 5px;
+        }
+
+        .hud-value {
+            color: #ffff00;
+            text-shadow: 0 0 5px rgba(255, 255, 0, 0.8);
+        }
+
+        .controls {
+            margin-top: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.9rem;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #ff00ff, #ff0080);
+            color: white;
+            border: 3px solid #ff00ff;
+            border-radius: 5px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 
+                0 0 15px rgba(255, 0, 255, 0.5),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+            transition: all 0.1s;
+            position: relative;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 0 25px rgba(255, 0, 255, 0.8),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(1px);
+            box-shadow: 
+                0 0 10px rgba(255, 0, 255, 0.5),
+                inset 0 3px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .instructions {
+            margin-top: 1.5rem;
+            font-family: 'VT323', monospace;
+            font-size: 1.3rem;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px 30px;
+            border: 2px solid #00ffff;
+            border-radius: 5px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .key {
+            display: inline-block;
+            background: linear-gradient(135deg, #00ffff, #0080ff);
+            color: #000;
+            padding: 3px 10px;
+            border-radius: 3px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            margin: 0 3px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px 60px;
+            border: 4px solid #ff0000;
+            border-radius: 10px;
+            box-shadow: 0 0 40px rgba(255, 0, 0, 0.8);
+            display: none;
+            z-index: 100;
+            text-align: center;
+        }
+
+        .game-over h2 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 2rem;
+            color: #ff0000;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 1);
+            margin-bottom: 20px;
+        }
+
+        .game-over .final-score {
+            font-size: 1.5rem;
+            color: #ffff00;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <div class="container">
+        <h1>RETRO RACER</h1>
+        
+        <div class="game-container">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+            
+            <div class="hud">
+                <div class="hud-item">
+                    <div class="hud-label">SCORE</div>
+                    <div class="hud-value" id="score">0</div>
+                </div>
+                <div class="hud-item">
+                    <div class="hud-label">SPEED</div>
+                    <div class="hud-value" id="speed">0</div>
+                </div>
+                <div class="hud-item">
+                    <div class="hud-label">DISTANCE</div>
+                    <div class="hud-value" id="distance">0</div>
+                </div>
+            </div>
+
+            <div class="game-over" id="gameOver">
+                <h2>GAME OVER</h2>
+                <div class="final-score">FINAL SCORE: <span id="finalScore">0</span></div>
+                <button onclick="game.restart()">RETRY</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="game.start()">START</button>
+            <button onclick="game.togglePause()">PAUSE</button>
+        </div>
+
+        <div class="instructions">
+            <span class="key">←</span> <span class="key">→</span> ハンドル操作 / 
+            <span class="key">↑</span> 加速 / 
+            <span class="key">↓</span> 減速
+        </div>
+    </div>
+
+    <script>
+        // 星の背景を生成
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.width = Math.random() * 3 + 'px';
+            star.style.height = star.style.width;
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = this.canvas.width;
+                this.height = this.canvas.height;
+                
+                this.roadSegments = [];
+                this.cars = [];
+                this.playerX = 0;
+                this.playerZ = 0;
+                this.speed = 0;
+                this.maxSpeed = 200;
+                this.acceleration = 0.5;
+                this.deceleration = 0.3;
+                this.curve = 0;
+                this.curveDelta = 0;
+                this.score = 0;
+                this.distance = 0;
+                this.gameStarted = false;
+                this.gamePaused = false;
+                this.gameOver = false;
+                
+                this.keys = {};
+                this.setupControls();
+                this.initRoad();
+                this.gameLoop();
+            }
+
+            setupControls() {
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || 
+                        e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                        e.preventDefault();
+                    }
+                });
+                
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+            }
+
+            initRoad() {
+                const segmentLength = 200;
+                const roadLength = 10000;
+                
+                for (let i = 0; i < roadLength / segmentLength; i++) {
+                    const curve = Math.sin(i / 3) * 3;
+                    const y = Math.sin(i / 5) * 1000;
+                    
+                    this.roadSegments.push({
+                        index: i,
+                        p1: { world: { z: i * segmentLength, y: y }, camera: {}, screen: {} },
+                        p2: { world: { z: (i + 1) * segmentLength, y: y }, camera: {}, screen: {} },
+                        curve: curve,
+                        color: Math.floor(i / 3) % 2 ? '#555' : '#666'
+                    });
+                }
+
+                // 障害物の車を配置
+                for (let i = 0; i < 20; i++) {
+                    this.cars.push({
+                        z: Math.random() * roadLength,
+                        x: (Math.random() - 0.5) * 1.5,
+                        speed: 0.5 + Math.random() * 0.5,
+                        color: ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'][Math.floor(Math.random() * 5)]
+                    });
+                }
+            }
+
+            start() {
+                if (!this.gameStarted) {
+                    this.gameStarted = true;
+                    this.gamePaused = false;
+                    this.gameOver = false;
+                    document.getElementById('gameOver').style.display = 'none';
+                }
+            }
+
+            togglePause() {
+                if (this.gameStarted && !this.gameOver) {
+                    this.gamePaused = !this.gamePaused;
+                }
+            }
+
+            restart() {
+                this.playerX = 0;
+                this.playerZ = 0;
+                this.speed = 0;
+                this.score = 0;
+                this.distance = 0;
+                this.gameOver = false;
+                this.gameStarted = true;
+                this.gamePaused = false;
+                document.getElementById('gameOver').style.display = 'none';
+                
+                // 車の位置をリセット
+                this.cars.forEach(car => {
+                    car.z = Math.random() * 10000;
+                });
+            }
+
+            update(dt) {
+                if (!this.gameStarted || this.gamePaused || this.gameOver) return;
+
+                // 速度制御
+                if (this.keys['ArrowUp']) {
+                    this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
+                } else if (this.keys['ArrowDown']) {
+                    this.speed = Math.max(this.speed - this.deceleration * 2, 0);
+                } else {
+                    this.speed = Math.max(this.speed - this.deceleration, 0);
+                }
+
+                // ハンドル操作
+                if (this.keys['ArrowLeft']) {
+                    this.playerX -= 0.05 * (this.speed / this.maxSpeed + 0.3);
+                }
+                if (this.keys['ArrowRight']) {
+                    this.playerX += 0.05 * (this.speed / this.maxSpeed + 0.3);
+                }
+
+                // 道路の制限
+                this.playerX = Math.max(-2, Math.min(2, this.playerX));
+
+                // 位置更新
+                this.playerZ += this.speed * dt / 1000;
+                this.distance = Math.floor(this.playerZ / 10);
+                this.score = Math.floor(this.distance * (this.speed / 10));
+
+                // 道路のカーブ
+                const baseSegment = this.roadSegments[Math.floor(this.playerZ / 200) % this.roadSegments.length];
+                this.curveDelta = baseSegment.curve * (this.speed / this.maxSpeed);
+
+                // 他の車の更新
+                this.cars.forEach(car => {
+                    // 相対的な動き
+                    const relativeSpeed = this.speed - car.speed * 50;
+                    car.z -= relativeSpeed * dt / 1000;
+                    
+                    // 車が後ろに行ったら前方に再配置
+                    if (car.z < this.playerZ - 1000) {
+                        car.z = this.playerZ + Math.random() * 3000 + 2000;
+                        car.x = (Math.random() - 0.5) * 1.5;
+                    }
+
+                    // 衝突判定
+                    const dz = Math.abs(car.z - this.playerZ);
+                    const dx = Math.abs(car.x - this.playerX);
+                    if (dz < 100 && dx < 0.3) {
+                        this.gameOver = true;
+                        document.getElementById('gameOver').style.display = 'block';
+                        document.getElementById('finalScore').textContent = this.score;
+                    }
+                });
+
+                // HUD更新
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('speed').textContent = Math.floor(this.speed);
+                document.getElementById('distance').textContent = this.distance + 'm';
+            }
+
+            render() {
+                const ctx = this.ctx;
+                
+                // 空のグラデーション
+                const skyGradient = ctx.createLinearGradient(0, 0, 0, this.height * 0.6);
+                skyGradient.addColorStop(0, '#1a0033');
+                skyGradient.addColorStop(1, '#330066');
+                ctx.fillStyle = skyGradient;
+                ctx.fillRect(0, 0, this.width, this.height * 0.6);
+
+                // 地面
+                ctx.fillStyle = '#001100';
+                ctx.fillRect(0, this.height * 0.6, this.width, this.height * 0.4);
+
+                // 道路セグメントの描画
+                const cameraZ = this.playerZ;
+                const cameraX = this.playerX * 500;
+                const cameraY = 1000;
+                const drawDistance = 300;
+
+                for (let n = 0; n < drawDistance; n++) {
+                    const segment = this.roadSegments[(Math.floor(this.playerZ / 200) + n) % this.roadSegments.length];
+                    
+                    segment.p1.camera.z = segment.p1.world.z - cameraZ;
+                    segment.p1.camera.y = segment.p1.world.y - cameraY;
+                    segment.p1.camera.x = -cameraX;
+                    
+                    segment.p2.camera.z = segment.p2.world.z - cameraZ;
+                    segment.p2.camera.y = segment.p2.world.y - cameraY;
+                    segment.p2.camera.x = -cameraX;
+
+                    if (segment.p1.camera.z <= 0) continue;
+
+                    this.project(segment.p1);
+                    this.project(segment.p2);
+
+                    if (segment.p1.screen.w < 1 || segment.p2.screen.w < 1) continue;
+
+                    const rumbleWidth = segment.p2.screen.w / 30;
+                    const laneWidth = segment.p2.screen.w / 3;
+
+                    // 道路
+                    ctx.fillStyle = segment.color;
+                    this.drawTrapezoid(
+                        segment.p1.screen.x, segment.p1.screen.y, segment.p1.screen.w,
+                        segment.p2.screen.x, segment.p2.screen.y, segment.p2.screen.w
+                    );
+
+                    // センターライン
+                    if (Math.floor(n / 3) % 2) {
+                        ctx.fillStyle = '#ffffff';
+                        this.drawTrapezoid(
+                            segment.p1.screen.x, segment.p1.screen.y, segment.p1.screen.w / 20,
+                            segment.p2.screen.x, segment.p2.screen.y, segment.p2.screen.w / 20
+                        );
+                    }
+                }
+
+                // 他の車を描画
+                this.cars.forEach(car => {
+                    const carZ = car.z - cameraZ;
+                    if (carZ < 0 || carZ > 6000) return;
+
+                    const scale = 1 / carZ * 3000;
+                    const screenX = this.width / 2 + (car.x * 500 - cameraX) * scale;
+                    const screenY = this.height * 0.6 + (500 - cameraY) * scale;
+                    const screenW = 80 * scale;
+                    const screenH = 120 * scale;
+
+                    if (screenW > 0.5) {
+                        ctx.fillStyle = car.color;
+                        ctx.fillRect(screenX - screenW / 2, screenY - screenH, screenW, screenH);
+                        
+                        // 車のハイライト
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                        ctx.fillRect(screenX - screenW / 2, screenY - screenH, screenW, screenH / 3);
+                    }
+                });
+
+                // プレイヤーの車（画面下部に固定）
+                const playerScreenX = this.width / 2;
+                const playerScreenY = this.height - 100;
+                const playerWidth = 60;
+                const playerHeight = 100;
+
+                // 車体
+                ctx.fillStyle = '#ff00ff';
+                ctx.fillRect(playerScreenX - playerWidth / 2, playerScreenY - playerHeight, playerWidth, playerHeight);
+                
+                // ウィンドウ
+                ctx.fillStyle = '#00ffff';
+                ctx.fillRect(playerScreenX - playerWidth / 3, playerScreenY - playerHeight + 10, playerWidth * 2 / 3, playerHeight / 4);
+                
+                // ハイライト
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.fillRect(playerScreenX - playerWidth / 2 + 5, playerScreenY - playerHeight + 5, 10, 30);
+            }
+
+            project(p) {
+                const scale = 1 / p.camera.z * 3000;
+                p.screen.x = this.width / 2 + p.camera.x * scale;
+                p.screen.y = this.height * 0.6 + p.camera.y * scale;
+                p.screen.w = 2000 * scale;
+            }
+
+            drawTrapezoid(x1, y1, w1, x2, y2, w2) {
+                this.ctx.beginPath();
+                this.ctx.moveTo(x1 - w1, y1);
+                this.ctx.lineTo(x2 - w2, y2);
+                this.ctx.lineTo(x2 + w2, y2);
+                this.ctx.lineTo(x1 + w1, y1);
+                this.ctx.closePath();
+                this.ctx.fill();
+            }
+
+            gameLoop() {
+                const now = Date.now();
+                const dt = Math.min(1000 / 60, now - (this.lastTime || now));
+                this.lastTime = now;
+
+                this.update(dt);
+                this.render();
+
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        const game = new Game();
+    </script>
+</body>
+</html>
